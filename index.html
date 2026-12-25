@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEPS Admissions CRM</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="neps-emblem.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side" id="side"><div class="brand"><img src="neps-emblem.png" width="44" height="44" alt=""><span><b id="org">New Era Public School Dwarka</b><small>Admissions CRM</small></span></div><nav id="nav" aria-label="Main"></nav><div class="who"><a href="#profile" id="me"></a></div></aside>
+<div class="page">
+<header class="top"><button class="iconbtn burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="side"></button>
+<form class="search" id="search" role="search"><span id="search-i"></span><input id="q" type="search" placeholder="Search name, phone or email" aria-label="Search leads" autocomplete="off"></form>
+<button class="btn off" id="sound" type="button"></button><button class="btn primary" type="button" data-act="add" id="addlead"></button></header>
+<p class="note warn" id="local">Demo link: leads you add stay in this browser only. Your team cannot see them, and clearing browser data deletes them. <button class="linkbtn" id="local-reset" type="button">Start again with the samples</button></p>
+<p class="note warn" id="banner" hidden></p>
+<main id="main" tabindex="-1"><p class="status">Opening the CRM…</p></main>
+</div>
+<section class="alarm" id="alarm" role="alert" hidden><header><span class="ring" id="ring-i"></span><h2 id="alarm-h">New enquiry</h2><button class="btn small" type="button" data-act="ack-all">Got it</button></header><ul id="alarm-list"></ul></section>
+<div class="toasts" id="toasts" role="status"></div>
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-h"></dialog>
+<script src="samples.js"></script>
+<script src="browser-store.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
