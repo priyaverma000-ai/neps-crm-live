@@ -10,7 +10,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<aside class="side" id="side"><div class="brand"><img src="neps-emblem.png" width="44" height="44" alt=""><span><b id="org">New Era Public School Dwarka</b><small>Admissions CRM</small></span></div><nav id="nav" aria-label="Main"></nav><div class="who"><a href="#profile" id="me"></a></div></aside>
+<aside class="side" id="side"><div class="brand"><img src="neps-emblem.png" width="44" height="44" alt=""><span><b id="org">New Era Public School Dwarka</b><small>Admissions CRM</small></span></div><nav id="nav" aria-label="Main"></nav><div class="viewas" id="viewas" hidden><label for="viewas-to">Viewing as</label><select id="viewas-to"></select></div><div class="who"><a href="#profile" id="me"></a></div></aside>
 <div class="page">
 <header class="top"><button class="iconbtn burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="side"></button>
 <form class="search" id="search" role="search"><span id="search-i"></span><input id="q" type="search" placeholder="Search name, phone or email" aria-label="Search leads" autocomplete="off"></form>
@@ -20,11 +20,14 @@
 <main id="main" tabindex="-1"><p class="status">Opening the CRM…</p></main>
 </div>
 <section class="alarm" id="alarm" role="alert" hidden><header><span class="ring" id="ring-i"></span><h2 id="alarm-h">New enquiry</h2><button class="btn small" type="button" data-act="ack-all">Got it</button></header><ul id="alarm-list"></ul></section>
+<section class="after" id="after" role="status" hidden><h2>How did the call go?</h2><p></p><div class="row"><button class="btn primary" type="button" data-act="after-yes">Record it</button><button class="btn" type="button" data-act="after-no">Not now</button></div></section>
 <div class="toasts" id="toasts" role="status"></div>
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-h"></dialog>
 <script src="samples.js"></script>
 <script src="browser-store.js"></script>
 <script src="data.js"></script>
+<script src="kb.js"></script>
+<script src="more.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -15,7 +15,8 @@ const DEFAULTS = {
  "name": "New Era Public School Dwarka",
  "phone": "",
  "branches": [
-  "Dwarka"
+  "Dwarka",
+  "Naraina"
  ],
  "grades": [
   "Nursery",
@@ -294,6 +295,9 @@ const RULES = {
  }
 };
 const ICONS = {
+ "ask": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1\"/>",
+ "sync": "<path d=\"M20 11a8 8 0 0 0-14.3-4M4 13a8 8 0 0 0 14.3 4M5 3v4h4M19 21v-4h-4\"/>",
+ "window": "<path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/>",
  "home": "<path d=\"M3 12 12 4l9 8\"/><path d=\"M5 10v10h14V10\"/>",
  "chart": "<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>",
  "users": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.8 3.5 2.8 3.5 5.6\"/>",
