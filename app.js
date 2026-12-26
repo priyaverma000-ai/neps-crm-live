@@ -91,7 +91,7 @@ function pickCounsellor(branch) {
   if (S.cfg.autoAssign === false) return '';
   const team = activeStaff().filter(([, s]) => s.receives !== false), fit = team.filter(([, s]) => !s.branch || !branch || s.branch === branch);
   const last = {}; all().forEach(l => { if (l.owner) last[l.owner] = Math.max(last[l.owner] || 0, l.assignedAt || l.created); });
-  return fit.sort((a, b) => (last[a[0]] || 0) - (last[b[0]] || 0))[0]?.[0] || '';
+  return (fit.length ? fit : team).sort((a, b) => (last[a[0]] || 0) - (last[b[0]] || 0))[0]?.[0] || '';
 }
 /* Automations put messages in the Messages list, ready for one click */
 function jobs(l, trigger) {
@@ -108,8 +108,16 @@ function jobs(l, trigger) {
 const pending = l => Object.entries(l.todo || {}).filter(([, t]) => t && !t.done && !(t.onlyNew && l.firstAt));
 const clearJobs = (l, only) => Object.fromEntries(pending(l).filter(([, t]) => !only || t.trigger === only).map(([k]) => [k, null]));
 
+/** "Anita Rao", "Ms. Anita" or her phone number. Empty if that is nobody, or could be two people. */
+function findCounsellor(name) {
+  const norm = s => String(s || '').toLowerCase().replace(/^\s*(mr|mrs|ms|miss|dr)\b\.?/, '').replace(/\(sample\)/, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(), n = norm(name), p = phone(name);
+  if (!n) return '';
+  const only = f => { const x = activeStaff().filter(f); return x.length === 1 ? x[0][0] : ''; }, full = activeStaff().filter(([, s]) => norm(s.name) === n);
+  return full.length ? (full.length === 1 ? full[0][0] : '') : /\d{8}/.test(p) ? only(([, s]) => s.phone === p) : only(([, s]) => norm(s.name).split(' ')[0] === n);
+}
 /** @returns {{id, repeat}} A second enquiry for the same child joins the first lead */
 async function addLead(f, quiet) {
+  const named = findCounsellor(f.counsellor), asked = String(f.counsellor || '').trim(); f = { ...f }; delete f.counsellor; if (named) f.owner = named;
   const p = phone(f.phone), now = Date.now(), email = String(f.email || '').trim().toLowerCase();
   const same = (a, b) => !a || !b || a.toLowerCase() === b.toLowerCase();
   const old = (p || email) && all().find(l => (p ? l.phone === p : l.email === email) && same(l.student, f.student || ''));
@@ -117,6 +125,7 @@ async function addLead(f, quiet) {
     const patch = { enquiries: (old.enquiries || 1) + 1, alerted: now, ack: null, log: entry('repeat', 'Enquired again from ' + f.source, f.message) };
     for (const k of ['parent', 'student', 'email', 'grade', 'branch', 'city']) if (!old[k] && f[k]) patch[k] = f[k];
     if (old.stage === 'lost') Object.assign(patch, { stage: 'new', disposition: '', firstAt: null });
+    if (!S.staff[old.owner] || S.staff[old.owner].active === false) Object.assign(patch, { owner: named || pickCounsellor(old.branch || f.branch), assignedAt: now });
     await write('leads/' + old.id, patch); return { id: old.id, repeat: true };
   }
   const ref = db.collection('leads').doc();
@@ -125,6 +134,7 @@ async function addLead(f, quiet) {
   l.owner = f.owner === 'auto' || f.owner === undefined ? pickCounsellor(l.branch) : f.owner; l.assignedAt = now;
   l.todo = quiet ? {} : jobs(l, 'created');
   l.log = entry('created', 'Enquiry received from ' + l.source, l.message);
+  if (S.staff[l.owner]) Object.assign(l.log, entry('assign', 'Assigned to ' + S.staff[l.owner].name, (named ? 'Named in the file' : f.owner && f.owner !== 'auto' ? 'Chosen by hand' : 'Next in turn') + (asked && !named ? `. The file named "${asked}", who is not in the team` : '')));
   await write('leads/' + ref.id, l, 'set');
   S.leads.has(ref.id) || S.leads.set(ref.id, { ...l, id: ref.id });
   return { id: ref.id };
@@ -254,7 +264,7 @@ ${!viewAs() ? `<form data-form="assign" data-id="${esc(id)}" class="stack">${sel
   },
   team() {
     const list = Object.entries(S.staff).sort((a, b) => a[1].name.localeCompare(b[1].name));
-    return `<div class="head"><div><h1>Team</h1><p>New leads go to the counsellors listed here, branch by branch.</p></div>${boss() ? '<button class="btn primary" data-act="staff">Add counsellor</button>' : ''}</div>
+    return `<div class="head"><div><h1>Team</h1><p>A lead without a counsellor\u2019s name goes to the next person here in turn, branch by branch.</p></div>${boss() ? '<button class="btn primary" data-act="staff">Add counsellor</button>' : ''}</div>
 ${list.length ? `<section class="card flush">${list.map(([k, s]) => `<div class="person">${avatar(s.name)}<div><b>${esc(s.name)}</b>${mine() === k ? '<span class="tag">You</span>' : ''}<small>${esc([s.branch || 'All branches', s.phone, s.active === false ? 'Not active' : s.receives === false ? 'Gets no new leads' : ''].filter(Boolean).join(' · '))}</small></div><span class="num">${sum(leads(), l => l.owner === k && !closed(l))} open</span>${boss() ? `<button class="btn small" data-act="staff" data-id="${esc(k)}">Edit</button>` : ''}</div>`).join('')}</section>` : '<div class="card empty big"><h2>No counsellors yet</h2><p>Add the people who call parents, so leads can be shared out.</p></div>'}
 <section class="card stack"><h2>Using this with your team</h2><p>This link keeps its leads inside each person\u2019s own browser, so it is for trying things out. Use \u201cViewing as\u201d in the menu to see what a counsellor sees. For shared leads and a private sign-in for each person, install the full CRM on your cPanel server.</p></section>`;
   },
@@ -336,10 +346,11 @@ function parseCSV(text) {
   rows.at(-1).push(cell);
   return rows.map(r => r.map(v => v.trim())).filter(r => r.some(Boolean));
 }
-const COLS = { parent: 'Parent name', student: 'Student name', phone: 'Phone', altPhone: 'Other phone', email: 'Email', grade: 'Grade', branch: 'Branch', school: 'Current school', city: 'City / area', source: 'Source', campaign: 'Campaign', message: 'Message', created: 'Date received' };
+const COLS = { parent: 'Parent name', student: 'Student name', phone: 'Phone', altPhone: 'Other phone', email: 'Email', grade: 'Grade', branch: 'Branch', school: 'Current school', city: 'City / area', source: 'Source', campaign: 'Campaign', message: 'Message', counsellor: 'Counsellor name', created: 'Date received' };
 function guess(h) {
   const k = h.toLowerCase().replace(/[^a-z]+/g, ' ').trim(), has = (...w) => w.some(x => (' ' + k + ' ').includes(' ' + x + ' '));
   if (has('campaign') && !has('id')) return 'campaign'; if (has('id', 'ad', 'adset', 'form', 'organic')) return '';
+  if (has('counsellor', 'counselor', 'councellor', 'councelor', 'counsellors', 'owner', 'agent', 'assigned', 'assignee')) return has('phone', 'mobile', 'number') ? '' : 'counsellor';
   if (has('email', 'mail')) return 'email'; if (has('alternate', 'alt', 'secondary')) return 'altPhone'; if (has('phone', 'mobile', 'contact', 'whatsapp', 'number', 'telephone') && !has('name')) return 'phone';
   if (has('student', 'child', 'childs', 'kid', 'ward') && !has('grade', 'class', 'age')) return 'student'; if (has('grade', 'class', 'standard')) return 'grade'; if (has('branch', 'campus', 'location')) return 'branch';
   if (has('school')) return 'school'; if (has('city', 'area', 'address', 'locality')) return 'city'; if (has('source', 'platform')) return 'source'; if (has('message', 'comment', 'comments', 'remarks', 'query', 'notes')) return 'message';
@@ -351,7 +362,7 @@ function readTable(text) {
   if (table.length < 2) { toast('That has no rows under the heading line.', null, true); return; }
   if (table.length > 2001) { toast('Please import at most 2,000 rows at a time.', null, true); return; }
   const used = new Set();
-  open(`Import ${table.length - 1} ${table.length === 2 ? 'row' : 'rows'}`, `<p>Check that each column goes to the right place.</p><div class="mapgrid">${table[0].map((h, i) => { let g = guess(h); if (used.has(g)) g = ''; used.add(g); return `<div><b>${esc(h || 'Column ' + (i + 1))}</b><small>${esc(table[1][i])}</small></div><select id="col${i}" name="col${i}" aria-label="${esc(h)}">${opts(COLS, g, 'Leave out')}</select>`; }).join('')}</div><hr><div class="form2">${select('source', 'Source, if the row has none', opts(sourceList(), 'Facebook Ads'))}<div>${check('waConsent', 'These parents agreed to WhatsApp messages', false)}${check('ring', 'Ring the alarm for these leads', false)}</div></div>`, 'import', 'Import');
+  open(`Import ${table.length - 1} ${table.length === 2 ? 'row' : 'rows'}`, `<p>Check that each column goes to the right place. A lead goes to the counsellor named in its row. Rows without a name are given to your counsellors in turn.</p><div class="mapgrid">${table[0].map((h, i) => { let g = guess(h); if (used.has(g)) g = ''; used.add(g); return `<div><b>${esc(h || 'Column ' + (i + 1))}</b><small>${esc(table[1][i])}</small></div><select id="col${i}" name="col${i}" aria-label="${esc(h)}">${opts(COLS, g, 'Leave out')}</select>`; }).join('')}</div><hr><div class="form2">${select('source', 'Source, if the row has none', opts(sourceList(), 'Facebook Ads'))}<div>${check('waConsent', 'These parents agreed to WhatsApp messages', false)}${check('ring', 'Ring the alarm for these leads', false)}</div></div>`, 'import', 'Import');
 }
 const readDate = v => { const m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(.*)$/.exec(v || ''); const t = +new Date(m ? `${m[3]}-${m[2].padStart(2, 0)}-${m[1].padStart(2, 0)}T${(m[4].match(/\d\d?:\d\d/) || ['00:00'])[0].padStart(5, 0)}` : v); return t && t <= Date.now() ? t : undefined; };
 
